@@ -903,10 +903,31 @@
             }
             googleAccessToken = null;
             googleUser = null;
-            saveLastGoogleUser(null);
+            books = [];
+            activeModalDateStr = null;
+            bookIdToDelete = null;
+
+            try {
+                localStorage.removeItem(STORAGE_KEY);
+                localStorage.removeItem(LEGACY_STORAGE_KEY);
+                localStorage.removeItem(USER_STORAGE_KEY);
+            } catch (e) {
+                console.error('Error clearing local storage on logout:', e);
+            }
+
             document.getElementById('reconnect-banner').classList.add('hidden');
+            document.getElementById('sync-banner').classList.add('hidden');
+            closeDayModal();
+            closeDeleteModal();
+
+            const saveIndicator = document.getElementById('save-status-indicator');
+            if (saveIndicator) {
+                saveIndicator.innerHTML = `<i data-lucide="shield-check" class="w-3.5 h-3.5"></i> ล้างข้อมูลบนเครื่องแล้ว`;
+            }
+
             updateAuthUI();
-            showToast('ออกจากระบบ Google เรียบร้อยแล้ว');
+            renderAll();
+            showToast('ออกจากระบบและล้างข้อมูลทั้งหมดเรียบร้อยแล้ว');
         }
 
         function updateAuthUI() {
