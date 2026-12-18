@@ -42,14 +42,6 @@
                 min-height: 118px;
             }
         }
-        /* Toggle Switch */
-        .toggle-checkbox:checked {
-            right: 0;
-            border-color: #4f46e5;
-        }
-        .toggle-checkbox:checked + .toggle-label {
-            background-color: #4f46e5;
-        }
     </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -84,7 +76,7 @@
                         class="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 active:bg-slate-100 text-slate-700 text-xs sm:text-sm font-medium shadow-xs transition cursor-pointer"
                     >
                         <!-- Google G SVG Logo -->
-                        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24">
+                        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
                             <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
                             <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
                             <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
@@ -105,9 +97,18 @@
                         </p>
                     </div>
                     <button
+                        id="btn-sync-now"
+                        type="button"
+                        class="ml-1 px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium transition flex items-center gap-1 cursor-pointer"
+                        title="ดึงข้อมูลและอัปเดตกับ Google Calendar ทันที"
+                    >
+                        <i data-lucide="refresh-cw" class="w-3 h-3"></i>
+                        <span class="hidden sm:inline">ดึงข้อมูล</span>
+                    </button>
+                    <button
                         id="btn-google-logout"
                         type="button"
-                        class="ml-1 px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 text-slate-600 text-xs font-medium transition cursor-pointer"
+                        class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 text-slate-600 text-xs font-medium transition cursor-pointer"
                     >
                         ออกจากระบบ
                     </button>
@@ -126,6 +127,24 @@
             </div>
         </div>
     </header>
+
+    <!-- Reconnect Banner (Shown when user previously logged in before closing page) -->
+    <div id="reconnect-banner" class="hidden bg-indigo-600 text-white border-b border-indigo-700">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+            <div class="flex items-center gap-2">
+                <i data-lucide="cloud-sync" class="w-4 h-4 shrink-0"></i>
+                <span id="reconnect-banner-text">ยินดีต้อนรับกลับ! กดเชื่อมต่อ Google Calendar เพื่อโหลดข้อมูลหนังสือและความคืบหน้าล่าสุด</span>
+            </div>
+            <div class="flex items-center gap-2">
+                <button id="btn-reconnect-google" type="button" class="px-3 py-1 rounded-lg bg-white text-indigo-700 hover:bg-indigo-50 font-semibold text-xs transition cursor-pointer">
+                    เชื่อมต่อและโหลดข้อมูล
+                </button>
+                <button id="btn-dismiss-reconnect" type="button" class="p-1 hover:bg-indigo-700 rounded-lg cursor-pointer" title="ปิดแถบนี้">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </div>
+    </div>
 
     <!-- Sync Notification Banner (Hidden by default) -->
     <div id="sync-banner" class="hidden bg-emerald-600 text-white">
@@ -318,12 +337,33 @@
 
                 <!-- All Books Management Card -->
                 <section class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-                    <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                    <div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
                         <div class="flex items-center gap-2">
                             <i data-lucide="library" class="w-5 h-5 text-indigo-600"></i>
                             <h2 class="font-semibold text-slate-800">รายการหนังสือทั้งหมด</h2>
+                            <span id="total-books-badge" class="text-xs font-medium px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600">0 เล่ม</span>
                         </div>
-                        <span id="total-books-badge" class="text-xs font-medium px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">0 เล่ม</span>
+                        <div class="flex items-center gap-1.5">
+                            <button
+                                id="btn-export-json"
+                                type="button"
+                                class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 text-xs font-medium transition cursor-pointer"
+                                title="สำรองข้อมูลทั้งหมดเป็นไฟล์ .json"
+                            >
+                                <i data-lucide="download" class="w-3.5 h-3.5 text-indigo-600"></i>
+                                <span>สำรอง (.json)</span>
+                            </button>
+                            <button
+                                id="btn-import-json"
+                                type="button"
+                                class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 text-xs font-medium transition cursor-pointer"
+                                title="กู้คืนข้อมูลจากไฟล์สำรอง .json"
+                            >
+                                <i data-lucide="upload" class="w-3.5 h-3.5 text-emerald-600"></i>
+                                <span>นำเข้า (.json)</span>
+                            </button>
+                            <input type="file" id="import-json-input" accept=".json" class="hidden">
+                        </div>
                     </div>
                     <div id="all-books-list" class="p-5 space-y-4">
                         <!-- Rendered by JS -->
@@ -336,7 +376,10 @@
 
     <!-- Footer -->
     <footer class="py-5 text-center text-xs text-slate-400">
-        ข้อมูลทั้งหมดถูกบันทึกไว้ในเบราว์เซอร์ของคุณ (LocalStorage) อัตโนมัติ • รองรับการซิงค์ Google Calendar API v3 และไฟล์ .ics
+        <span id="save-status-indicator" class="inline-flex items-center gap-1 text-emerald-600 font-medium mr-2">
+            <i data-lucide="check-circle" class="w-3.5 h-3.5"></i> บันทึกลงเครื่องแล้ว
+        </span>
+        • รองรับ Two-Way Sync กับ Google Calendar (ดึงข้อมูลเก่ากลับอัตโนมัติเมื่อล็อกอิน)
     </footer>
 
     <!-- ========================================== -->
@@ -465,28 +508,87 @@
 
     <!-- Toast Notification -->
     <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-24 opacity-0 transition-all duration-300 pointer-events-none">
-        <div id="toast-inner" class="bg-slate-800 text-white px-4 py-2.5 rounded-xl shadow-lg text-sm flex items-center gap-2">
+        <div id="toast-inner" class="bg-slate-800 text-white px-4 py-2.5 rounded-xl shadow-lg text-sm flex items-center gap-2 max-w-sm">
             <i id="toast-icon" data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400 shrink-0"></i>
-            <span id="toast-message"></span>
+            <span id="toast-message" class="leading-snug"></span>
         </div>
     </div>
 
     <script>
         // ==========================================
+        // ตั้งค่าเริ่มต้น (OAuth 2.0 Client ID)
+        // ==========================================
+        const DEFAULT_CLIENT_ID = "705415353734-4e72kq0nlr14bn3vqip9kru6u2hnacs0.apps.googleusercontent.com";
+
+        // ==========================================
         // Constants & Configuration
         // ==========================================
-        const STORAGE_KEY = 'sr_reading_books_v1';
-        const CLIENT_ID_STORAGE_KEY = 'sr_google_client_id_v1';
-        const GOOGLE_SCOPES = 'https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/userinfo.profile https://www.googleapis.com/auth/userinfo.email';
+        const STORAGE_KEY = 'sr_books_v2';
+        const LEGACY_STORAGE_KEY = 'sr_reading_books_v1';
+        const CLIENT_ID_STORAGE_KEY = 'sr_google_client_id';
+        const USER_STORAGE_KEY = 'sr_google_user';
+        const CALENDAR_SCOPE = 'https://www.googleapis.com/auth/calendar.events';
+        const GOOGLE_SCOPES = `${CALENDAR_SCOPE} https://www.googleapis.com/auth/userinfo.profile https://www.googleapis.com/auth/userinfo.email`;
 
         // Spaced Repetition Schedule: Day 1 (+0), Day 3 (+2), Day 7 (+6), Day 21 (+20), Day 30 (+29)
         const SR_STAGES = [
-            { round: 1, dayNumber: 1,  offset: 0,  label: 'วันที่ 1',  desc: 'อ่านครั้งแรก' },
-            { round: 2, dayNumber: 3,  offset: 2,  label: 'วันที่ 3',  desc: 'ทบทวนรอบที่ 1' },
-            { round: 3, dayNumber: 7,  offset: 6,  label: 'วันที่ 7',  desc: 'ทบทวนรอบที่ 2' },
-            { round: 4, dayNumber: 21, offset: 20, label: 'วันที่ 21', desc: 'ทบทวนรอบที่ 3' },
-            { round: 5, dayNumber: 30, offset: 29, label: 'วันที่ 30', desc: 'ทบทวนรอบที่ 4' }
+            { round: 1, dayNumber: 1, offset: 0, label: 'วันที่ 1', desc: 'รอบที่ 1 (วันที่อ่านวันแรก)' },
+            { round: 2, dayNumber: 3, offset: 2, label: 'วันที่ 3', desc: 'รอบที่ 2 (ทบทวนหลังอ่าน 2 วัน)' },
+            { round: 3, dayNumber: 7, offset: 6, label: 'วันที่ 7', desc: 'รอบที่ 3 (ทบทวนครบ 1 สัปดาห์)' },
+            { round: 4, dayNumber: 21, offset: 20, label: 'วันที่ 21', desc: 'รอบที่ 4 (ทบทวนครบ 3 สัปดาห์)' },
+            { round: 5, dayNumber: 30, offset: 29, label: 'วันที่ 30', desc: 'รอบที่ 5 (ทบทวนระยะยาว 1 เดือน)' }
         ];
+
+        const COLOR_PALETTE = {
+            indigo: {
+                name: 'คราม',
+                dot: 'bg-indigo-500',
+                badgeBg: 'bg-indigo-50',
+                badgeText: 'text-indigo-700',
+                badgeBorder: 'border-indigo-200',
+                bar: 'bg-indigo-500'
+            },
+            emerald: {
+                name: 'เขียวมรกต',
+                dot: 'bg-emerald-500',
+                badgeBg: 'bg-emerald-50',
+                badgeText: 'text-emerald-700',
+                badgeBorder: 'border-emerald-200',
+                bar: 'bg-emerald-500'
+            },
+            amber: {
+                name: 'เหลืองอำพัน',
+                dot: 'bg-amber-500',
+                badgeBg: 'bg-amber-50',
+                badgeText: 'text-amber-700',
+                badgeBorder: 'border-amber-200',
+                bar: 'bg-amber-500'
+            },
+            rose: {
+                name: 'ชมพูกุหลาบ',
+                dot: 'bg-rose-500',
+                badgeBg: 'bg-rose-50',
+                badgeText: 'text-rose-700',
+                badgeBorder: 'border-rose-200',
+                bar: 'bg-rose-500'
+            },
+            sky: {
+                name: 'ฟ้าสดใส',
+                dot: 'bg-sky-500',
+                badgeBg: 'bg-sky-50',
+                badgeText: 'text-sky-700',
+                badgeBorder: 'border-sky-200',
+                bar: 'bg-sky-500'
+            },
+            violet: {
+                name: 'ม่วงไวโอเล็ต',
+                dot: 'bg-violet-500',
+                badgeBg: 'bg-violet-50',
+                badgeText: 'text-violet-700',
+                badgeBorder: 'border-violet-200',
+                bar: 'bg-violet-500'
+            }
+        };
 
         const THAI_MONTHS = [
             'มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน',
@@ -498,22 +600,13 @@
             'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'
         ];
 
-        // 6 Color Themes
-        const COLOR_THEMES = {
-            blue:    { name: 'สีน้ำเงิน', dot: 'bg-blue-500',    badgeBg: 'bg-blue-100',    badgeText: 'text-blue-800',    badgeBorder: 'border-blue-200',    ring: 'ring-blue-500' },
-            emerald: { name: 'สีเขียว',   dot: 'bg-emerald-500', badgeBg: 'bg-emerald-100', badgeText: 'text-emerald-800', badgeBorder: 'border-emerald-200', ring: 'ring-emerald-500' },
-            purple:  { name: 'สีม่วง',    dot: 'bg-purple-500',  badgeBg: 'bg-purple-100',  badgeText: 'text-purple-800',  badgeBorder: 'border-purple-200',  ring: 'ring-purple-500' },
-            orange:  { name: 'สีส้ม',     dot: 'bg-orange-500',  badgeBg: 'bg-orange-100',  badgeText: 'text-orange-800',  badgeBorder: 'border-orange-200',  ring: 'ring-orange-500' },
-            pink:    { name: 'สีชมพู',    dot: 'bg-pink-500',    badgeBg: 'bg-pink-100',    badgeText: 'text-pink-800',    badgeBorder: 'border-pink-200',    ring: 'ring-pink-500' },
-            teal:    { name: 'สีเขียวมิ้นต์', dot: 'bg-teal-500', badgeBg: 'bg-teal-100',    badgeText: 'text-teal-800',    badgeBorder: 'border-teal-200',    ring: 'ring-teal-500' }
-        };
-
         // ==========================================
         // Application State
         // ==========================================
         let books = [];
-        let selectedColor = 'blue';
-        let currentCalendarDate = new Date();
+        let selectedColor = 'indigo';
+        let currentCalYear = new Date().getFullYear();
+        let currentCalMonth = new Date().getMonth();
         let activeModalDateStr = null;
         let bookIdToDelete = null;
         let toastTimeout = null;
@@ -523,18 +616,20 @@
         let tokenClient = null;
         let googleAccessToken = null;
         let googleUser = null;
+        let isSyncing = false;
 
         // ==========================================
         // Date Utility Functions (Local Time Safe)
         // ==========================================
         function getTodayStr() {
-            return formatDateToISO(new Date());
+            const now = new Date();
+            return formatISODate(now);
         }
 
-        function formatDateToISO(date) {
-            const y = date.getFullYear();
-            const m = String(date.getMonth() + 1).padStart(2, '0');
-            const d = String(date.getDate()).padStart(2, '0');
+        function formatISODate(dateObj) {
+            const y = dateObj.getFullYear();
+            const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+            const d = String(dateObj.getDate()).padStart(2, '0');
             return `${y}-${m}-${d}`;
         }
 
@@ -543,42 +638,67 @@
             return new Date(y, m - 1, d);
         }
 
-        function addDays(dateStr, days) {
+        function addDays(dateStr, daysToAdd) {
             const d = parseISODate(dateStr);
-            d.setDate(d.getDate() + days);
-            return formatDateToISO(d);
+            d.setDate(d.getDate() + daysToAdd);
+            return formatISODate(d);
         }
 
-        function formatThaiDateShort(dateStr) {
+        function formatThaiDate(dateStr, short = false) {
+            if (!dateStr) return '';
             const d = parseISODate(dateStr);
             const day = d.getDate();
-            const month = THAI_MONTHS_SHORT[d.getMonth()];
-            const yearBE = (d.getFullYear() + 543) % 100;
-            return `${day} ${month} ${yearBE}`;
+            const monthName = short ? THAI_MONTHS_SHORT[d.getMonth()] : THAI_MONTHS[d.getMonth()];
+            const thaiYear = d.getFullYear() + 543;
+            return `${day} ${monthName} ${thaiYear}`;
         }
 
-        function formatThaiDateFull(dateStr) {
-            const d = parseISODate(dateStr);
-            const day = d.getDate();
-            const month = THAI_MONTHS[d.getMonth()];
-            const yearBE = d.getFullYear() + 543;
-            return `${day} ${month} พ.ศ. ${yearBE}`;
+        function getColorTheme(colorKey) {
+            if (colorKey === 'blue') return COLOR_PALETTE.sky;
+            return COLOR_PALETTE[colorKey] || COLOR_PALETTE.indigo;
         }
 
         function escapeHTML(str) {
-            const div = document.createElement('div');
-            div.textContent = str || '';
-            return div.innerHTML;
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
         }
 
         // ==========================================
-        // Storage Functions
+        // Storage Functions (Layer 1: Local Persistence + Migration)
         // ==========================================
         function loadStorage() {
             try {
-                const rawBooks = localStorage.getItem(STORAGE_KEY);
+                let rawBooks = localStorage.getItem(STORAGE_KEY);
+                if (!rawBooks && localStorage.getItem(LEGACY_STORAGE_KEY)) {
+                    rawBooks = localStorage.getItem(LEGACY_STORAGE_KEY);
+                    localStorage.setItem(STORAGE_KEY, rawBooks);
+                }
                 books = rawBooks ? JSON.parse(rawBooks) : [];
-                googleClientId = localStorage.getItem(CLIENT_ID_STORAGE_KEY) || '';
+
+                books.forEach(b => {
+                    if (!b.googleEventIds) b.googleEventIds = {};
+                    if (!Array.isArray(b.completedRounds)) {
+                        b.completedRounds = (b.reviews || []).filter(r => r.completed).map(r => r.dayNumber);
+                    }
+                    if (b.reviews) {
+                        b.reviews.forEach(r => {
+                            r.completed = b.completedRounds.includes(r.dayNumber);
+                            if (r.googleEventId && !b.googleEventIds[r.dayNumber]) {
+                                b.googleEventIds[r.dayNumber] = r.googleEventId;
+                            }
+                        });
+                    }
+                });
+
+                const savedClientId = localStorage.getItem(CLIENT_ID_STORAGE_KEY) || '';
+                googleClientId = savedClientId || DEFAULT_CLIENT_ID || '';
+
+                const rawUser = localStorage.getItem(USER_STORAGE_KEY);
+                googleUser = rawUser ? JSON.parse(rawUser) : null;
             } catch (e) {
                 console.error('Error loading storage:', e);
                 books = [];
@@ -587,14 +707,29 @@
 
         function saveBooks() {
             try {
+                books.forEach(b => {
+                    if (b.reviews) {
+                        b.completedRounds = b.reviews.filter(r => r.completed).map(r => r.dayNumber);
+                    }
+                });
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(books));
+                updateSaveIndicator();
             } catch (e) {
                 console.error('Error saving books:', e);
             }
         }
 
+        function updateSaveIndicator() {
+            const el = document.getElementById('save-status-indicator');
+            if (!el) return;
+            const now = new Date();
+            const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
+            el.innerHTML = `<i data-lucide="check-circle" class="w-3.5 h-3.5"></i> บันทึกข้อมูลล่าสุด ${timeStr}`;
+            lucide.createIcons();
+        }
+
         function saveClientId(id) {
-            googleClientId = id.trim();
+            googleClientId = id.trim() || DEFAULT_CLIENT_ID || '';
             try {
                 localStorage.setItem(CLIENT_ID_STORAGE_KEY, googleClientId);
             } catch (e) {
@@ -602,11 +737,101 @@
             }
         }
 
+        function saveLastGoogleUser(userObj) {
+            try {
+                if (userObj) {
+                    localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(userObj));
+                } else {
+                    localStorage.removeItem(USER_STORAGE_KEY);
+                }
+            } catch (e) {
+                console.error('Error saving user:', e);
+            }
+        }
+
+        // JSON Backup & Restore
+        function exportBooksToJSON() {
+            const payload = {
+                app: 'spaced_repetition_reader',
+                exportedAt: new Date().toISOString(),
+                books: books
+            };
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `spaced-repetition-backup-${getTodayStr()}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('ดาวน์โหลดไฟล์สำรองข้อมูล (.json) เรียบร้อยแล้ว');
+        }
+
+        function importBooksFromJSON(file) {
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    const importedList = Array.isArray(parsed) ? parsed : parsed.books;
+                    if (!Array.isArray(importedList)) {
+                        throw new Error('รูปแบบไฟล์ไม่ถูกต้อง');
+                    }
+
+                    let addedCount = 0;
+                    importedList.forEach(imp => {
+                        if (!imp.title || !imp.startDate) return;
+                        const exists = books.some(b => b.id === imp.id || (b.title === imp.title && b.startDate === imp.startDate));
+                        if (!exists) {
+                            if (!imp.googleEventIds) imp.googleEventIds = {};
+                            if (!Array.isArray(imp.completedRounds)) {
+                                imp.completedRounds = (imp.reviews || []).filter(r => r.completed).map(r => r.dayNumber);
+                            }
+                            books.push(imp);
+                            addedCount++;
+                        }
+                    });
+
+                    saveBooks();
+                    renderAll();
+                    showToast(`นำเข้าข้อมูลสำเร็จ (เพิ่มใหม่ ${addedCount} เล่ม)`);
+                } catch (err) {
+                    console.error('Import error:', err);
+                    showToast('ไฟล์สำรองไม่ถูกต้อง ไม่สามารถนำเข้าได้', 'error');
+                }
+            };
+            reader.readAsText(file);
+        }
+
         // ==========================================
-        // Google Identity Services & Calendar API v3
+        // Google Identity Services & Two-Way Calendar API v3 Sync
         // ==========================================
-        function handleGoogleLoginClick() {
-            if (!googleClientId) {
+        function translateGoogleApiError(status, errData) {
+            const rawMsg = errData?.error?.message || '';
+            const reason = errData?.error?.errors?.[0]?.reason || '';
+
+            if (status === 401) {
+                return 'เซสชัน Google หมดอายุ (401) กรุณาเข้าสู่ระบบใหม่อีกครั้ง';
+            }
+            if (status === 403) {
+                if (reason === 'accessNotConfigured' || rawMsg.includes('has not been used in project') || rawMsg.includes('disabled')) {
+                    return 'ยังไม่ได้เปิดใช้งาน Google Calendar API ใน Google Cloud Console (403)';
+                }
+                if (reason === 'insufficientPermissions' || rawMsg.includes('insufficient')) {
+                    return 'คุณยังไม่ได้ติ๊กถูกอนุญาตสิทธิ์จัดการปฏิทินตอนล็อกอิน (403)';
+                }
+                return `ถูกปฏิเสธสิทธิ์จาก Google (403): ${rawMsg || 'กรุณาตรวจสอบสิทธิ์และการเปิดใช้ API'}`;
+            }
+            if (status === 404) {
+                return 'ไม่พบปฏิทินหลักในบัญชีนี้ (404) กรุณาเปิดเข้า calendar.google.com สัก 1 ครั้งก่อนใช้งาน';
+            }
+            return `เกิดข้อผิดพลาดจาก Google (${status}): ${rawMsg || 'กรุณาลองใหม่'}`;
+        }
+
+        function handleGoogleLoginClick(forceConsent = false) {
+            const activeClientId = googleClientId || DEFAULT_CLIENT_ID;
+            if (!activeClientId) {
                 openApiSettingsModal();
                 showToast('กรุณากรอก Google OAuth Client ID ก่อนเข้าสู่ระบบ', 'info');
                 return;
@@ -619,18 +844,35 @@
 
             try {
                 tokenClient = google.accounts.oauth2.initTokenClient({
-                    client_id: googleClientId,
+                    client_id: activeClientId,
                     scope: GOOGLE_SCOPES,
                     callback: async (tokenResponse) => {
                         if (tokenResponse && tokenResponse.access_token) {
+                            const hasCalendarScope = google.accounts.oauth2.hasGrantedAllScopes(tokenResponse, CALENDAR_SCOPE);
+                            if (!hasCalendarScope) {
+                                showToast('คุณลืมติ๊กถูกช่อง "อนุญาตให้จัดการปฏิทิน" กรุณากดยอมรับสิทธิ์ให้ครบ', 'error');
+                                setTimeout(() => {
+                                    tokenClient.requestAccessToken({ prompt: 'consent' });
+                                }, 1200);
+                                return;
+                            }
+
                             googleAccessToken = tokenResponse.access_token;
+                            document.getElementById('reconnect-banner').classList.add('hidden');
                             await fetchGoogleUserProfile();
+                            await syncWithGoogleCalendar();
                         } else if (tokenResponse && tokenResponse.error) {
                             showToast('ไม่สามารถเข้าสู่ระบบได้: ' + tokenResponse.error, 'error');
                         }
                     }
                 });
-                tokenClient.requestAccessToken({ prompt: 'consent' });
+
+                const promptMode = forceConsent ? 'consent' : (googleUser?.email ? '' : 'consent');
+                const requestOpts = { prompt: promptMode };
+                if (googleUser?.email) {
+                    requestOpts.login_hint = googleUser.email;
+                }
+                tokenClient.requestAccessToken(requestOpts);
             } catch (err) {
                 console.error('GIS init error:', err);
                 showToast('เกิดข้อผิดพลาดในการเชื่อมต่อ Google API', 'error');
@@ -644,12 +886,13 @@
                 });
                 if (!res.ok) throw new Error('Failed to fetch userinfo');
                 googleUser = await res.json();
+                saveLastGoogleUser(googleUser);
                 updateAuthUI();
-                showToast(`ยินดีต้อนรับคุณ ${googleUser.name || googleUser.email}`);
             } catch (err) {
                 console.error('Profile fetch error:', err);
-                showToast('ดึงข้อมูลโปรไฟล์ไม่สำเร็จ แต่เชื่อมต่อ Token แล้ว', 'info');
-                googleUser = { name: 'บัญชี Google', email: '' };
+                if (!googleUser) {
+                    googleUser = { name: 'บัญชี Google', email: '' };
+                }
                 updateAuthUI();
             }
         }
@@ -660,6 +903,8 @@
             }
             googleAccessToken = null;
             googleUser = null;
+            saveLastGoogleUser(null);
+            document.getElementById('reconnect-banner').classList.add('hidden');
             updateAuthUI();
             showToast('ออกจากระบบ Google เรียบร้อยแล้ว');
         }
@@ -680,48 +925,209 @@
                 } else {
                     avatarEl.classList.add('hidden');
                 }
-                autoSyncHint.textContent = 'พร้อมซิงค์ลง calendar.google.com อัตโนมัติ';
+                autoSyncHint.textContent = 'ซิงค์อัตโนมัติทั้งไปและกลับกับ calendar.google.com';
                 autoSyncHint.className = 'text-[11px] text-emerald-700 font-medium';
             } else {
                 loggedOutEl.classList.remove('hidden');
                 loggedInEl.classList.add('hidden');
-                autoSyncHint.textContent = 'เข้าสู่ระบบ Google เพื่อใช้งาน';
+                autoSyncHint.textContent = 'เข้าสู่ระบบ Google เพื่อซิงค์และสำรองข้อมูล';
                 autoSyncHint.className = 'text-[11px] text-indigo-600/80';
             }
             renderAllBooks();
         }
 
         /**
-         * Sync all 5 review stages of a book to Google Calendar API v3
+         * Two-Way Cloud Sync:
+         * 1. Pull existing Spaced Repetition events from Google Calendar and reconstruct books + progress
+         * 2. Merge with local books without duplicates
+         * 3. Push any unsynced local books up to Google Calendar
          */
-        async function syncBookToGoogleCalendar(book) {
+        async function syncWithGoogleCalendar() {
+            if (!googleAccessToken || isSyncing) return;
+            isSyncing = true;
+            showToast('กำลังซิงค์และดึงข้อมูลจาก Google Calendar...', 'info');
+
+            try {
+                const taggedUrl = 'https://www.googleapis.com/calendar/v3/calendars/primary/events?privateExtendedProperty=app%3Dspaced_repetition_reader&maxResults=2500&singleEvents=true';
+                const legacyUrl = `https://www.googleapis.com/calendar/v3/calendars/primary/events?q=${encodeURIComponent('ทบทวนหนังสือ:')}&maxResults=2500&singleEvents=true`;
+
+                const [taggedRes, legacyRes] = await Promise.all([
+                    fetch(taggedUrl, { headers: { Authorization: `Bearer ${googleAccessToken}` } }),
+                    fetch(legacyUrl, { headers: { Authorization: `Bearer ${googleAccessToken}` } })
+                ]);
+
+                if (!taggedRes.ok) {
+                    const errJson = await taggedRes.json().catch(() => ({}));
+                    if (taggedRes.status === 401) {
+                        googleAccessToken = null;
+                        updateAuthUI();
+                    }
+                    showToast(translateGoogleApiError(taggedRes.status, errJson), 'error');
+                    isSyncing = false;
+                    return;
+                }
+
+                const taggedData = await taggedRes.json();
+                const legacyData = legacyRes.ok ? await legacyRes.json() : { items: [] };
+
+                const eventMap = new Map();
+                (taggedData.items || []).forEach(ev => {
+                    if (ev.status !== 'cancelled') eventMap.set(ev.id, ev);
+                });
+                (legacyData.items || []).forEach(ev => {
+                    if (ev.status !== 'cancelled' && !eventMap.has(ev.id)) {
+                        eventMap.set(ev.id, ev);
+                    }
+                });
+
+                const cloudBooksMap = new Map();
+
+                eventMap.forEach(ev => {
+                    const priv = ev.extendedProperties?.private || {};
+                    let bookKey = priv.bookId;
+                    let bookTitle = priv.bookTitle;
+                    let dayNumber = priv.dayOffset ? Number(priv.dayOffset) : null;
+                    let startDate = priv.startDate;
+                    let color = priv.color || 'indigo';
+                    let reviewTime = priv.reviewTime || '20:00';
+                    let timeMode = priv.timeMode || (ev.start?.dateTime ? 'timed' : 'allday');
+                    let notes = priv.notes || '';
+                    let isCompleted = priv.completed === 'true' || (ev.summary || '').startsWith('✅');
+
+                    if (!bookTitle || !dayNumber) {
+                        const match = (ev.summary || '').match(/ทบทวนหนังสือ:\s*(.+?)\s*\(รอบที่\s*\d+\s*-\s*วันที่\s*(\d+)\)/);
+                        if (!match) return;
+                        bookTitle = match[1].trim();
+                        dayNumber = Number(match[2]);
+                        const evDateStr = ev.start?.date || (ev.start?.dateTime ? ev.start.dateTime.slice(0, 10) : null);
+                        const stageObj = SR_STAGES.find(s => s.dayNumber === dayNumber);
+                        if (!evDateStr || !stageObj) return;
+                        startDate = addDays(evDateStr, -stageObj.offset);
+                        bookKey = `legacy_${bookTitle}_${startDate}`;
+                        if (ev.start?.dateTime && ev.start.dateTime.length >= 16) {
+                            reviewTime = ev.start.dateTime.slice(11, 16);
+                            timeMode = 'timed';
+                        }
+                    }
+
+                    if (!bookKey) {
+                        bookKey = `cloud_${bookTitle}_${startDate}`;
+                    }
+
+                    if (!cloudBooksMap.has(bookKey)) {
+                        const reconstructed = createBookSchedule(bookTitle, startDate, color, timeMode, reviewTime, notes);
+                        reconstructed.id = bookKey;
+                        reconstructed.syncedToGoogle = true;
+                        reconstructed.googleEventIds = {};
+                        cloudBooksMap.set(bookKey, reconstructed);
+                    }
+
+                    const targetBook = cloudBooksMap.get(bookKey);
+                    targetBook.googleEventIds[dayNumber] = ev.id;
+                    const revItem = targetBook.reviews.find(r => r.dayNumber === dayNumber);
+                    if (revItem) {
+                        revItem.completed = isCompleted;
+                        revItem.googleEventId = ev.id;
+                    }
+                });
+
+                let importedFromCloud = 0;
+                cloudBooksMap.forEach((cloudBook, cloudKey) => {
+                    const localMatch = books.find(b =>
+                        b.id === cloudKey ||
+                        (b.title.trim() === cloudBook.title.trim() && b.startDate === cloudBook.startDate)
+                    );
+
+                    if (localMatch) {
+                        localMatch.syncedToGoogle = true;
+                        localMatch.googleEventIds = { ...localMatch.googleEventIds, ...cloudBook.googleEventIds };
+                        localMatch.reviews.forEach(localRev => {
+                            const cloudRev = cloudBook.reviews.find(r => r.dayNumber === localRev.dayNumber);
+                            if (cloudRev) {
+                                if (cloudRev.completed) localRev.completed = true;
+                                if (cloudRev.googleEventId) localRev.googleEventId = cloudRev.googleEventId;
+                            }
+                        });
+                    } else {
+                        books.push(cloudBook);
+                        importedFromCloud++;
+                    }
+                });
+
+                saveBooks();
+                renderAll();
+
+                const unsyncedLocalBooks = books.filter(b => !b.syncedToGoogle);
+                let pushedCount = 0;
+                for (const localBook of unsyncedLocalBooks) {
+                    const ok = await syncBookToGoogleCalendar(localBook, true);
+                    if (ok) pushedCount++;
+                }
+
+                if (importedFromCloud > 0 || pushedCount > 0) {
+                    showSyncBanner(`ซิงค์สำเร็จ! ดึงข้อมูลจากปฏิทิน ${importedFromCloud} เล่ม • อัปโหลดขึ้นปฏิทิน ${pushedCount} เล่ม`);
+                } else {
+                    showToast(`ซิงค์ข้อมูลกับ Google Calendar เรียบร้อยแล้ว (${books.length} เล่ม)`);
+                }
+            } catch (err) {
+                console.error('Two-way sync error:', err);
+                showToast('เกิดข้อผิดพลาดระหว่างซิงค์ข้อมูลกับ Google Calendar', 'error');
+            } finally {
+                isSyncing = false;
+            }
+        }
+
+        /**
+         * Sync all 5 review stages of a book to Google Calendar API v3 with metadata
+         */
+        async function syncBookToGoogleCalendar(book, silent = false) {
             if (!googleAccessToken) {
-                showToast('กรุณาเข้าสู่ระบบด้วย Google ก่อนซิงค์', 'error');
+                if (!silent) showToast('กรุณาเข้าสู่ระบบด้วย Google ก่อนซิงค์', 'error');
                 return false;
             }
 
+            if (!book.googleEventIds) book.googleEventIds = {};
             const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Bangkok';
             let successCount = 0;
+            let lastErrorMsg = '';
 
             for (const rev of book.reviews) {
+                if (book.googleEventIds[rev.dayNumber]) {
+                    successCount++;
+                    continue;
+                }
+
                 const roundNum = rev.round || (SR_STAGES.find(s => s.dayNumber === rev.dayNumber)?.round || 1);
-                const summary = `📖 ทบทวนหนังสือ: ${book.title} (รอบที่ ${roundNum} - วันที่ ${rev.dayNumber})`;
+                const prefix = rev.completed ? '✅ ' : '';
+                const summary = `${prefix}📖 ทบทวนหนังสือ: ${book.title} (รอบที่ ${roundNum} - วันที่ ${rev.dayNumber})`;
                 const description = [
                     `แผนทบทวนแบบ Spaced Repetition (${rev.desc})`,
                     book.notes ? `\n📝 โน้ตย่อ / ประเด็นสำคัญ:\n${book.notes}` : '',
                     `\nสร้างจากเว็บแอป ปฏิทินทบทวนการอ่านหนังสือ`
                 ].join('');
 
-                let eventBody = {
+                const eventBody = {
                     summary: summary,
                     description: description,
-                    reminders: {
-                        useDefault: true
+                    reminders: { useDefault: true },
+                    extendedProperties: {
+                        private: {
+                            app: 'spaced_repetition_reader',
+                            bookId: book.id,
+                            bookTitle: book.title,
+                            startDate: book.startDate,
+                            reviewTime: book.reviewTime || '20:00',
+                            timeMode: book.timeMode || 'allday',
+                            notes: (book.notes || '').slice(0, 500),
+                            color: book.color || 'indigo',
+                            roundIndex: String(roundNum),
+                            dayOffset: String(rev.dayNumber),
+                            completed: String(Boolean(rev.completed))
+                        }
                     }
                 };
 
                 if (book.timeMode === 'timed' && book.reviewTime) {
-                    // Timed event (30 minutes duration)
                     const [hh, mm] = book.reviewTime.split(':').map(Number);
                     const startDateObj = parseISODate(rev.date);
                     startDateObj.setHours(hh, mm, 0, 0);
@@ -735,7 +1141,6 @@
                     eventBody.start = { dateTime: toLocalISO(startDateObj), timeZone: timeZone };
                     eventBody.end = { dateTime: toLocalISO(endDateObj), timeZone: timeZone };
                 } else {
-                    // All-day event (end date is exclusive in Google Calendar API)
                     eventBody.start = { date: rev.date };
                     eventBody.end = { date: addDays(rev.date, 1) };
                 }
@@ -750,17 +1155,23 @@
                         body: JSON.stringify(eventBody)
                     });
 
-                    if (response.status === 401) {
-                        handleGoogleLogout();
-                        showToast('เซสชัน Google หมดอายุ กรุณาเข้าสู่ระบบใหม่อีกครั้ง', 'error');
-                        return false;
-                    }
-
                     if (response.ok) {
+                        const createdEvent = await response.json();
+                        book.googleEventIds[rev.dayNumber] = createdEvent.id;
+                        rev.googleEventId = createdEvent.id;
                         successCount++;
+                    } else {
+                        const errData = await response.json().catch(() => ({}));
+                        lastErrorMsg = translateGoogleApiError(response.status, errData);
+                        if (response.status === 401) {
+                            googleAccessToken = null;
+                            updateAuthUI();
+                            break;
+                        }
                     }
                 } catch (err) {
                     console.error('Calendar API POST error:', err);
+                    lastErrorMsg = 'ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ Google ได้ กรุณาตรวจสอบอินเทอร์เน็ต';
                 }
             }
 
@@ -768,11 +1179,66 @@
                 book.syncedToGoogle = true;
                 saveBooks();
                 renderAllBooks();
-                showSyncBanner(`เพิ่ม "${book.title}" ลง Google Calendar ครบ ${successCount} รอบแล้ว!`);
+                if (!silent) {
+                    showSyncBanner(`เพิ่ม "${book.title}" ลง Google Calendar ครบ ${successCount} รอบแล้ว!`);
+                }
                 return true;
             } else {
-                showToast('ไม่สามารถซิงค์เข้า Google Calendar ได้ กรุณาลองใหม่', 'error');
+                if (!silent) {
+                    showToast(lastErrorMsg || 'ไม่สามารถซิงค์เข้า Google Calendar ได้ กรุณาลองใหม่', 'error');
+                }
                 return false;
+            }
+        }
+
+        /**
+         * Update completion state on Google Calendar event via PATCH
+         */
+        async function updateReviewCompletionInGoogle(book, review) {
+            if (!googleAccessToken || !book.googleEventIds) return;
+            const eventId = book.googleEventIds[review.dayNumber] || review.googleEventId;
+            if (!eventId) return;
+
+            const roundNum = review.round || (SR_STAGES.find(s => s.dayNumber === review.dayNumber)?.round || 1);
+            const prefix = review.completed ? '✅ ' : '';
+            const updatedSummary = `${prefix}📖 ทบทวนหนังสือ: ${book.title} (รอบที่ ${roundNum} - วันที่ ${review.dayNumber})`;
+
+            try {
+                await fetch(`https://www.googleapis.com/calendar/v3/calendars/primary/events/${encodeURIComponent(eventId)}`, {
+                    method: 'PATCH',
+                    headers: {
+                        'Authorization': `Bearer ${googleAccessToken}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        summary: updatedSummary,
+                        extendedProperties: {
+                            private: {
+                                completed: String(Boolean(review.completed))
+                            }
+                        }
+                    })
+                });
+            } catch (err) {
+                console.error('Failed to PATCH event completion:', err);
+            }
+        }
+
+        /**
+         * Delete all 5 events of a book from Google Calendar when user deletes the book
+         */
+        async function deleteBookFromGoogleCalendar(book) {
+            if (!googleAccessToken || !book.googleEventIds) return;
+            const eventIds = Object.values(book.googleEventIds).filter(Boolean);
+            for (const eventId of eventIds) {
+                try {
+                    await fetch(`https://www.googleapis.com/calendar/v3/calendars/primary/events/${encodeURIComponent(eventId)}`, {
+                        method: 'DELETE',
+                        headers: { 'Authorization': `Bearer ${googleAccessToken}` }
+                    });
+                } catch (err) {
+                    console.error('Failed to DELETE event:', err);
+                }
             }
         }
 
@@ -780,104 +1246,96 @@
             const book = books.find(b => b.id === bookId);
             if (!book) return;
             if (!googleAccessToken) {
-                handleGoogleLoginClick();
+                handleGoogleLoginClick(false);
                 return;
             }
             showToast(`กำลังซิงค์ "${book.title}" เข้า Google Calendar...`, 'info');
-            await syncBookToGoogleCalendar(book);
+            await syncBookToGoogleCalendar(book, false);
         }
 
         // ==========================================
-        // Instant Export: .ics File & Google Calendar Template URL
+        // ICS Export & Google Calendar Web Link Helpers
         // ==========================================
+        function buildGoogleCalendarSingleUrl(book, review) {
+            const roundNum = review.round || 1;
+            const title = `📖 ทบทวนหนังสือ: ${book.title} (รอบที่ ${roundNum} - วันที่ ${review.dayNumber})`;
+            const details = `${review.desc}${book.notes ? `\nโน้ตย่อ: ${book.notes}` : ''}`;
+
+            let datesParam = '';
+            if (book.timeMode === 'timed' && book.reviewTime) {
+                const [hh, mm] = book.reviewTime.split(':').map(Number);
+                const startObj = parseISODate(review.date);
+                startObj.setHours(hh, mm, 0, 0);
+                const endObj = new Date(startObj.getTime() + 30 * 60000);
+                const fmtUTC = (d) => d.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+                datesParam = `${fmtUTC(startObj)}/${fmtUTC(endObj)}`;
+            } else {
+                const startCompact = review.date.replace(/-/g, '');
+                const endCompact = addDays(review.date, 1).replace(/-/g, '');
+                datesParam = `${startCompact}/${endCompact}`;
+            }
+
+            return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(title)}&dates=${datesParam}&details=${encodeURIComponent(details)}`;
+        }
+
         function downloadBookICS(bookId) {
             const book = books.find(b => b.id === bookId);
             if (!book) return;
 
-            const escapeICS = (text) => (text || '').replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/,/g, '\\,').replace(/;/g, '\\;');
-            const nowStamp = new Date().toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+            const escapeICS = (str) => String(str || '')
+                .replace(/\\/g, '\\\\')
+                .replace(/;/g, '\\;')
+                .replace(/,/g, '\\,')
+                .replace(/\n/g, '\\n');
 
-            let icsLines = [
+            const nowStamp = new Date().toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+            const lines = [
                 'BEGIN:VCALENDAR',
                 'VERSION:2.0',
-                'PRODID:-//Spaced Repetition Reading Calendar//TH',
+                'PRODID:-//Spaced Repetition Reader//TH',
                 'CALSCALE:GREGORIAN',
                 'METHOD:PUBLISH'
             ];
 
             book.reviews.forEach(rev => {
-                const roundNum = rev.round || (SR_STAGES.find(s => s.dayNumber === rev.dayNumber)?.round || 1);
+                const roundNum = rev.round || 1;
                 const summary = `📖 ทบทวนหนังสือ: ${book.title} (รอบที่ ${roundNum} - วันที่ ${rev.dayNumber})`;
-                const desc = `แผนทบทวน Spaced Repetition (${rev.desc})` + (book.notes ? `\nโน้ตย่อ: ${book.notes}` : '');
-                const uid = `${book.id}-day${rev.dayNumber}@sr-reading.local`;
+                const desc = `${rev.desc}${book.notes ? `\nโน้ตย่อ: ${book.notes}` : ''}`;
 
-                icsLines.push('BEGIN:VEVENT');
-                icsLines.push(`UID:${uid}`);
-                icsLines.push(`DTSTAMP:${nowStamp}`);
+                lines.push('BEGIN:VEVENT');
+                lines.push(`UID:${book.id}-day${rev.dayNumber}@sr-reader`);
+                lines.push(`DTSTAMP:${nowStamp}`);
 
                 if (book.timeMode === 'timed' && book.reviewTime) {
                     const [hh, mm] = book.reviewTime.split(':').map(Number);
-                    const startD = parseISODate(rev.date);
-                    startD.setHours(hh, mm, 0, 0);
-                    const endD = new Date(startD.getTime() + 30 * 60000);
-                    const pad = (n) => String(n).padStart(2, '0');
-                    const fmtLocal = (d) => `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}T${pad(d.getHours())}${pad(d.getMinutes())}00`;
-                    icsLines.push(`DTSTART:${fmtLocal(startD)}`);
-                    icsLines.push(`DTEND:${fmtLocal(endD)}`);
+                    const startObj = parseISODate(rev.date);
+                    startObj.setHours(hh, mm, 0, 0);
+                    const endObj = new Date(startObj.getTime() + 30 * 60000);
+                    const fmtUTC = (d) => d.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+                    lines.push(`DTSTART:${fmtUTC(startObj)}`);
+                    lines.push(`DTEND:${fmtUTC(endObj)}`);
                 } else {
-                    const startStr = rev.date.replace(/-/g, '');
-                    const endStr = addDays(rev.date, 1).replace(/-/g, '');
-                    icsLines.push(`DTSTART;VALUE=DATE:${startStr}`);
-                    icsLines.push(`DTEND;VALUE=DATE:${endStr}`);
+                    lines.push(`DTSTART;VALUE=DATE:${rev.date.replace(/-/g, '')}`);
+                    lines.push(`DTEND;VALUE=DATE:${addDays(rev.date, 1).replace(/-/g, '')}`);
                 }
 
-                icsLines.push(`SUMMARY:${escapeICS(summary)}`);
-                icsLines.push(`DESCRIPTION:${escapeICS(desc)}`);
-                icsLines.push('END:VEVENT');
+                lines.push(`SUMMARY:${escapeICS(summary)}`);
+                lines.push(`DESCRIPTION:${escapeICS(desc)}`);
+                lines.push('END:VEVENT');
             });
 
-            icsLines.push('END:VCALENDAR');
+            lines.push('END:VCALENDAR');
 
-            const blob = new Blob([icsLines.join('\r\n')], { type: 'text/calendar;charset=utf-8' });
+            const blob = new Blob([lines.join('\r\n')], { type: 'text/calendar;charset=utf-8' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
-            a.download = `ทบทวน-${book.title.replace(/[^a-zA-Z0-9ก-๙_-]/g, '_')}.ics`;
+            a.download = `review-${book.title.replace(/[^a-zA-Z0-9ก-๙_-]/g, '_')}.ics`;
             document.body.appendChild(a);
             a.click();
             document.body.removeChild(a);
             URL.revokeObjectURL(url);
-
             showToast('ดาวน์โหลดไฟล์ .ics (ครบ 5 รอบ) เรียบร้อยแล้ว');
-        }
-
-        function buildGoogleCalendarTemplateURL(ev) {
-            const roundNum = ev.round || (SR_STAGES.find(s => s.dayNumber === ev.dayNumber)?.round || 1);
-            const title = `📖 ทบทวนหนังสือ: ${ev.title} (รอบที่ ${roundNum} - วันที่ ${ev.dayNumber})`;
-            const details = `แผนทบทวน Spaced Repetition (${ev.desc})` + (ev.notes ? `\n\n📝 โน้ตย่อ:\n${ev.notes}` : '');
-
-            let datesParam = '';
-            if (ev.timeMode === 'timed' && ev.reviewTime) {
-                const [hh, mm] = ev.reviewTime.split(':').map(Number);
-                const startD = parseISODate(ev.date);
-                startD.setHours(hh, mm, 0, 0);
-                const endD = new Date(startD.getTime() + 30 * 60000);
-                const pad = (n) => String(n).padStart(2, '0');
-                const fmt = (d) => `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}T${pad(d.getHours())}${pad(d.getMinutes())}00`;
-                datesParam = `${fmt(startD)}/${fmt(endD)}`;
-            } else {
-                const startStr = ev.date.replace(/-/g, '');
-                const endStr = addDays(ev.date, 1).replace(/-/g, '');
-                datesParam = `${startStr}/${endStr}`;
-            }
-
-            const params = new URLSearchParams({
-                action: 'TEMPLATE',
-                text: title,
-                dates: datesParam,
-                details: details
-            });
-            return `https://calendar.google.com/calendar/render?${params.toString()}`;
         }
 
         // ==========================================
@@ -890,7 +1348,8 @@
                 label: stage.label,
                 desc: stage.desc,
                 date: addDays(startDateStr, stage.offset),
-                completed: false
+                completed: false,
+                googleEventId: null
             }));
 
             return {
@@ -902,12 +1361,14 @@
                 reviewTime: reviewTime,
                 notes: notes.trim(),
                 syncedToGoogle: false,
+                googleEventIds: {},
+                completedRounds: [],
                 reviews: reviews,
                 createdAt: new Date().toISOString()
             };
         }
 
-        function toggleReviewCompletion(bookId, dayNumber) {
+        async function toggleReviewCompletion(bookId, dayNumber) {
             const book = books.find(b => b.id === bookId);
             if (!book) return;
             const review = book.reviews.find(r => r.dayNumber === dayNumber);
@@ -922,74 +1383,65 @@
             }
 
             showToast(review.completed ? 'บันทึกว่าทบทวนเสร็จแล้ว' : 'ยกเลิกสถานะทบทวนแล้ว');
+
+            if (googleAccessToken && book.syncedToGoogle) {
+                await updateReviewCompletionInGoogle(book, review);
+            }
         }
 
         function getEventsByDate(dateStr) {
-            const events = [];
+            const results = [];
             books.forEach(book => {
-                book.reviews.forEach(rev => {
+                (book.reviews || []).forEach(rev => {
                     if (rev.date === dateStr) {
-                        events.push({
-                            bookId: book.id,
-                            title: book.title,
-                            color: book.color,
-                            timeMode: book.timeMode || 'allday',
-                            reviewTime: book.reviewTime || '20:00',
-                            notes: book.notes || '',
-                            round: rev.round || (SR_STAGES.find(s => s.dayNumber === rev.dayNumber)?.round || 1),
-                            dayNumber: rev.dayNumber,
-                            label: rev.label,
-                            desc: rev.desc,
-                            date: rev.date,
-                            completed: rev.completed
+                        results.push({
+                            book,
+                            review: rev
                         });
                     }
                 });
             });
-            return events;
+            return results;
         }
 
         // ==========================================
-        // UI Rendering Functions
+        // Render Functions
         // ==========================================
         function renderColorPicker() {
             const container = document.getElementById('color-picker');
-            container.innerHTML = Object.entries(COLOR_THEMES).map(([key, theme]) => {
+            container.innerHTML = Object.entries(COLOR_PALETTE).map(([key, theme]) => {
                 const isSelected = selectedColor === key;
                 return `
                     <button
                         type="button"
-                        onclick="selectColor('${key}')"
+                        data-color="${key}"
                         title="${theme.name}"
-                        class="w-7 h-7 rounded-full ${theme.dot} transition-transform cursor-pointer flex items-center justify-center ${isSelected ? `ring-2 ring-offset-2 ${theme.ring} scale-110` : 'opacity-75 hover:opacity-100'}"
+                        class="w-7 h-7 rounded-full ${theme.dot} flex items-center justify-center transition transform hover:scale-110 cursor-pointer ${isSelected ? 'ring-2 ring-offset-2 ring-slate-700 scale-105' : 'opacity-80 hover:opacity-100'}"
                     >
-                        ${isSelected ? '<i data-lucide="check" class="w-4 h-4 text-white"></i>' : ''}
+                        ${isSelected ? '<i data-lucide="check" class="w-3.5 h-3.5 text-white stroke-[3]"></i>' : ''}
                     </button>
                 `;
             }).join('');
-            lucide.createIcons();
-        }
 
-        function selectColor(colorKey) {
-            selectedColor = colorKey;
-            renderColorPicker();
+            container.querySelectorAll('button[data-color]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    selectedColor = btn.dataset.color;
+                    renderColorPicker();
+                    lucide.createIcons();
+                });
+            });
         }
 
         function renderDatePreview() {
-            const startDateStr = document.getElementById('start-date').value;
-            const previewContainer = document.getElementById('date-preview-list');
+            const startDateVal = document.getElementById('start-date').value || getTodayStr();
+            const container = document.getElementById('date-preview-list');
 
-            if (!startDateStr) {
-                previewContainer.innerHTML = '<span class="text-slate-400 col-span-full">กรุณาเลือกวันที่เริ่มต้น</span>';
-                return;
-            }
-
-            previewContainer.innerHTML = SR_STAGES.map(stage => {
-                const targetDate = addDays(startDateStr, stage.offset);
+            container.innerHTML = SR_STAGES.map(stage => {
+                const targetDate = addDays(startDateVal, stage.offset);
                 return `
-                    <div class="bg-white px-2.5 py-1.5 rounded-lg border border-slate-200/80 flex items-center justify-between gap-1">
+                    <div class="flex items-center justify-between bg-white px-2.5 py-1.5 rounded-lg border border-slate-200/70">
                         <span class="font-semibold text-indigo-600">${stage.label}</span>
-                        <span class="text-slate-600">${formatThaiDateShort(targetDate)}</span>
+                        <span class="text-slate-600">${formatThaiDate(targetDate, true)}</span>
                     </div>
                 `;
             }).join('');
@@ -998,266 +1450,344 @@
         function renderTodayReviews() {
             const todayStr = getTodayStr();
             const todayEvents = getEventsByDate(todayStr);
-            const container = document.getElementById('today-reviews-list');
             const badge = document.getElementById('today-count-badge');
+            const listEl = document.getElementById('today-reviews-list');
 
-            const pendingCount = todayEvents.filter(e => !e.completed).length;
-            badge.textContent = `${pendingCount} รายการที่เหลือ`;
-            badge.className = pendingCount > 0
-                ? 'text-xs font-semibold px-2.5 py-1 rounded-full bg-indigo-100 text-indigo-700'
-                : 'text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700';
+            const pendingCount = todayEvents.filter(item => !item.review.completed).length;
+            badge.textContent = `${pendingCount} / ${todayEvents.length} รายการ`;
 
             if (todayEvents.length === 0) {
-                container.innerHTML = `
+                listEl.innerHTML = `
                     <div class="text-center py-6 text-slate-400">
-                        <i data-lucide="coffee" class="w-8 h-8 mx-auto mb-2 opacity-60"></i>
-                        <p class="text-sm">วันนี้ยังไม่มีรายการที่ต้องทบทวน</p>
+                        <i data-lucide="coffee" class="w-8 h-8 mx-auto mb-2 text-slate-300"></i>
+                        <p class="text-xs">ไม่มีรายการทบทวนสำหรับวันนี้</p>
                     </div>
                 `;
-                lucide.createIcons();
                 return;
             }
 
-            container.innerHTML = todayEvents.map(ev => {
-                const theme = COLOR_THEMES[ev.color] || COLOR_THEMES.blue;
+            listEl.innerHTML = todayEvents.map(({ book, review }) => {
+                const theme = getColorTheme(book.color);
                 return `
-                    <label class="flex items-start gap-3 p-3 rounded-xl border transition cursor-pointer ${ev.completed ? 'bg-slate-50 border-slate-200/70 opacity-70' : 'bg-white border-slate-200 hover:border-indigo-300'}">
-                        <input
-                            type="checkbox"
-                            ${ev.completed ? 'checked' : ''}
-                            onchange="toggleReviewCompletion('${ev.bookId}', ${ev.dayNumber})"
-                            class="mt-0.5 w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 cursor-pointer"
+                    <div class="flex items-start gap-2.5 p-3 rounded-xl border ${review.completed ? 'bg-slate-50 border-slate-200/70 opacity-75' : 'bg-white border-slate-200 hover:border-indigo-300'} transition">
+                        <button
+                            type="button"
+                            onclick="toggleReviewCompletion('${book.id}', ${review.dayNumber})"
+                            class="mt-0.5 w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition cursor-pointer ${review.completed ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-slate-300 hover:border-indigo-500 bg-white'}"
+                            title="${review.completed ? 'ยกเลิกสถานะเสร็จแล้ว' : 'ติ๊กว่าทบทวนเสร็จแล้ว'}"
                         >
+                            ${review.completed ? '<i data-lucide="check" class="w-3.5 h-3.5 stroke-[3]"></i>' : ''}
+                        </button>
                         <div class="flex-1 min-w-0">
-                            <p class="text-sm font-medium text-slate-800 truncate ${ev.completed ? 'line-through text-slate-400' : ''}">
-                                ${escapeHTML(ev.title)}
+                            <p class="text-xs font-semibold text-slate-800 truncate ${review.completed ? 'line-through text-slate-400' : ''}">
+                                ${escapeHTML(book.title)}
                             </p>
                             <div class="flex flex-wrap items-center gap-1.5 mt-1">
-                                <span class="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-md ${theme.badgeBg} ${theme.badgeText}">
-                                    <span class="w-1.5 h-1.5 rounded-full ${theme.dot}"></span>
-                                    ${ev.label} (${ev.desc})
+                                <span class="text-[10px] font-medium px-2 py-0.5 rounded-full border ${theme.badgeBg} ${theme.badgeText} ${theme.badgeBorder}">
+                                    ${review.label}
                                 </span>
-                                ${ev.timeMode === 'timed' ? `<span class="text-[11px] text-slate-500">⏰ ${ev.reviewTime} น.</span>` : ''}
+                                ${book.timeMode === 'timed' && book.reviewTime ? `<span class="text-[10px] text-slate-500">⏰ ${escapeHTML(book.reviewTime)} น.</span>` : ''}
                             </div>
                         </div>
-                    </label>
+                    </div>
                 `;
             }).join('');
         }
 
         function renderCalendar() {
-            const year = currentCalendarDate.getFullYear();
-            const month = currentCalendarDate.getMonth();
+            const monthYearEl = document.getElementById('calendar-month-year');
+            const gridEl = document.getElementById('calendar-grid');
+
+            const thaiYear = currentCalYear + 543;
+            monthYearEl.textContent = `${THAI_MONTHS[currentCalMonth]} ${thaiYear}`;
+
+            const firstDayOfMonth = new Date(currentCalYear, currentCalMonth, 1).getDay();
+            const daysInMonth = new Date(currentCalYear, currentCalMonth + 1, 0).getDate();
+            const prevMonthDays = new Date(currentCalYear, currentCalMonth, 0).getDate();
             const todayStr = getTodayStr();
 
-            document.getElementById('calendar-month-year').textContent = `${THAI_MONTHS[month]} พ.ศ. ${year + 543}`;
-
-            const firstDayOfMonth = new Date(year, month, 1).getDay();
-            const daysInMonth = new Date(year, month + 1, 0).getDate();
-            const daysInPrevMonth = new Date(year, month, 0).getDate();
-
-            const grid = document.getElementById('calendar-grid');
+            const totalCells = Math.ceil((firstDayOfMonth + daysInMonth) / 7) * 7;
             let cellsHTML = '';
 
-            // Previous month trailing days
-            for (let i = firstDayOfMonth - 1; i >= 0; i--) {
-                const dayNum = daysInPrevMonth - i;
-                cellsHTML += `
-                    <div class="calendar-cell p-1.5 sm:p-2 bg-slate-50/60 text-slate-300 select-none">
-                        <span class="text-xs font-medium">${dayNum}</span>
-                    </div>
-                `;
-            }
+            for (let i = 0; i < totalCells; i++) {
+                let dayNum = 0;
+                let cellDateStr = '';
+                let isCurrentMonth = true;
 
-            // Current month days
-            for (let day = 1; day <= daysInMonth; day++) {
-                const dateObj = new Date(year, month, day);
-                const dateStr = formatDateToISO(dateObj);
-                const isToday = dateStr === todayStr;
-                const events = getEventsByDate(dateStr);
+                if (i < firstDayOfMonth) {
+                    dayNum = prevMonthDays - firstDayOfMonth + i + 1;
+                    const prevMonth = currentCalMonth === 0 ? 11 : currentCalMonth - 1;
+                    const prevYear = currentCalMonth === 0 ? currentCalYear - 1 : currentCalYear;
+                    cellDateStr = formatISODate(new Date(prevYear, prevMonth, dayNum));
+                    isCurrentMonth = false;
+                } else if (i >= firstDayOfMonth + daysInMonth) {
+                    dayNum = i - (firstDayOfMonth + daysInMonth) + 1;
+                    const nextMonth = currentCalMonth === 11 ? 0 : currentCalMonth + 1;
+                    const nextYear = currentCalMonth === 11 ? currentCalYear + 1 : currentCalYear;
+                    cellDateStr = formatISODate(new Date(nextYear, nextMonth, dayNum));
+                    isCurrentMonth = false;
+                } else {
+                    dayNum = i - firstDayOfMonth + 1;
+                    cellDateStr = formatISODate(new Date(currentCalYear, currentCalMonth, dayNum));
+                }
 
-                const badgesHTML = events.map(ev => {
-                    const theme = COLOR_THEMES[ev.color] || COLOR_THEMES.blue;
+                const isToday = cellDateStr === todayStr;
+                const dayEvents = getEventsByDate(cellDateStr);
+
+                const badgesHTML = dayEvents.slice(0, 3).map(({ book, review }) => {
+                    const theme = getColorTheme(book.color);
                     return `
-                        <div class="text-[10px] sm:text-[11px] leading-tight px-1.5 py-1 rounded-md border truncate flex items-center gap-1 ${theme.badgeBg} ${theme.badgeText} ${theme.badgeBorder} ${ev.completed ? 'opacity-50 line-through' : 'font-medium'}">
-                            ${ev.completed
-                                ? '<i data-lucide="check" class="w-3 h-3 shrink-0"></i>'
-                                : `<span class="w-1.5 h-1.5 rounded-full ${theme.dot} shrink-0"></span>`
-                            }
-                            <span class="truncate">${escapeHTML(ev.title)}</span>
-                            <span class="shrink-0 opacity-75">(${ev.label})</span>
+                        <div class="text-[10px] sm:text-[11px] leading-tight px-1.5 py-0.5 rounded-md border truncate flex items-center gap-1 ${theme.badgeBg} ${theme.badgeText} ${theme.badgeBorder} ${review.completed ? 'opacity-55 line-through' : ''}">
+                            <span class="w-1.5 h-1.5 rounded-full ${theme.dot} shrink-0"></span>
+                            <span class="font-semibold shrink-0">${review.label}:</span>
+                            <span class="truncate">${escapeHTML(book.title)}</span>
                         </div>
                     `;
                 }).join('');
 
+                const moreHTML = dayEvents.length > 3
+                    ? `<div class="text-[10px] text-slate-500 font-medium pl-1">+อีก ${dayEvents.length - 3} รายการ</div>`
+                    : '';
+
                 cellsHTML += `
                     <div
-                        onclick="openDayModal('${dateStr}')"
-                        class="calendar-cell p-1.5 sm:p-2 transition cursor-pointer hover:bg-indigo-50/40 flex flex-col gap-1 ${isToday ? 'bg-indigo-50/50 ring-1 ring-inset ring-indigo-300' : 'bg-white'}"
+                        onclick="openDayModal('${cellDateStr}')"
+                        class="calendar-cell p-1.5 sm:p-2 transition cursor-pointer flex flex-col justify-between ${isCurrentMonth ? 'bg-white hover:bg-indigo-50/40' : 'bg-slate-50/60 text-slate-400 hover:bg-slate-100/70'} ${isToday ? 'ring-2 ring-inset ring-indigo-500 bg-indigo-50/20' : ''}"
                     >
-                        <div class="flex items-center justify-between">
-                            <span class="text-xs sm:text-sm font-semibold w-6 h-6 flex items-center justify-center rounded-full ${isToday ? 'bg-indigo-600 text-white shadow-xs' : 'text-slate-700'}">
-                                ${day}
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-xs font-semibold w-6 h-6 flex items-center justify-center rounded-full ${isToday ? 'bg-indigo-600 text-white' : isCurrentMonth ? 'text-slate-700' : 'text-slate-400'}">
+                                ${dayNum}
                             </span>
-                            ${events.length > 0 ? `<span class="text-[10px] text-slate-400 font-medium hidden sm:inline">${events.length}</span>` : ''}
+                            ${dayEvents.length > 0 ? `<span class="text-[10px] font-medium text-slate-400 hidden sm:inline">${dayEvents.length}</span>` : ''}
                         </div>
-                        <div class="space-y-1 overflow-y-auto max-h-20">
+                        <div class="space-y-1 flex-1 overflow-hidden">
                             ${badgesHTML}
+                            ${moreHTML}
                         </div>
                     </div>
                 `;
             }
 
-            // Next month leading days
-            const totalCells = firstDayOfMonth + daysInMonth;
-            const remainingCells = (7 - (totalCells % 7)) % 7;
-            for (let day = 1; day <= remainingCells; day++) {
-                cellsHTML += `
-                    <div class="calendar-cell p-1.5 sm:p-2 bg-slate-50/60 text-slate-300 select-none">
-                        <span class="text-xs font-medium">${day}</span>
-                    </div>
-                `;
-            }
-
-            grid.innerHTML = cellsHTML;
-            lucide.createIcons();
+            gridEl.innerHTML = cellsHTML;
         }
 
         function renderAllBooks() {
-            const container = document.getElementById('all-books-list');
             const badge = document.getElementById('total-books-badge');
+            const listEl = document.getElementById('all-books-list');
+
             badge.textContent = `${books.length} เล่ม`;
 
             if (books.length === 0) {
-                container.innerHTML = `
-                    <div class="text-center py-10 text-slate-400">
-                        <i data-lucide="book-dashed" class="w-10 h-10 mx-auto mb-2 opacity-60"></i>
-                        <p class="text-sm font-medium text-slate-500">ยังไม่มีรายการหนังสือที่บันทึกไว้</p>
-                        <p class="text-xs mt-1">เพิ่มหนังสือเล่มแรกของคุณทางด้านซ้ายเพื่อเริ่มวางแผนทบทวน</p>
+                listEl.innerHTML = `
+                    <div class="text-center py-10 px-4 border-2 border-dashed border-slate-200 rounded-2xl text-slate-400">
+                        <i data-lucide="book-plus" class="w-10 h-10 mx-auto mb-2.5 text-slate-300"></i>
+                        <p class="text-sm font-medium text-slate-600">ยังไม่มีรายการหนังสือในระบบ</p>
+                        <p class="text-xs mt-1">เริ่มต้นด้วยการกรอกชื่อหนังสือและวันที่อ่านวันแรกทางด้านซ้าย หรือกดเข้าสู่ระบบ Google เพื่อดึงข้อมูลเก่า</p>
                     </div>
                 `;
-                lucide.createIcons();
                 return;
             }
 
-            const sortedBooks = [...books].reverse();
+            const sortedBooks = [...books].sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
 
-            container.innerHTML = sortedBooks.map(book => {
-                const theme = COLOR_THEMES[book.color] || COLOR_THEMES.blue;
-                const completedCount = book.reviews.filter(r => r.completed).length;
-                const progressPercent = Math.round((completedCount / book.reviews.length) * 100);
+            listEl.innerHTML = sortedBooks.map(book => {
+                const theme = getColorTheme(book.color);
+                const totalRounds = (book.reviews || []).length || 5;
+                const completedCount = (book.reviews || []).filter(r => r.completed).length;
+                const progressPercent = Math.round((completedCount / totalRounds) * 100);
 
-                const stagesHTML = book.reviews.map(rev => `
+                const roundsChipsHTML = (book.reviews || []).map(rev => `
                     <button
                         type="button"
                         onclick="toggleReviewCompletion('${book.id}', ${rev.dayNumber})"
-                        title="คลิกเพื่อสลับสถานะทบทวนแล้ว"
-                        class="px-2.5 py-1.5 rounded-lg border text-xs transition flex items-center gap-1.5 cursor-pointer ${
+                        class="text-[11px] px-2.5 py-1 rounded-lg border flex items-center gap-1.5 transition cursor-pointer ${
                             rev.completed
-                                ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
-                                : 'bg-white border-slate-200 text-slate-600 hover:border-indigo-300 hover:bg-indigo-50/40'
+                                ? 'bg-emerald-50 border-emerald-200 text-emerald-700 font-medium'
+                                : 'bg-slate-50 border-slate-200 text-slate-600 hover:border-indigo-300'
                         }"
+                        title="คลิกเพื่อสลับสถานะการทบทวน"
                     >
-                        <i data-lucide="${rev.completed ? 'check-circle-2' : 'circle'}" class="w-3.5 h-3.5 ${rev.completed ? 'text-emerald-600' : 'text-slate-300'}"></i>
-                        <span class="font-semibold">${rev.label}:</span>
-                        <span>${formatThaiDateShort(rev.date)}</span>
+                        <i data-lucide="${rev.completed ? 'check-circle-2' : 'circle'}" class="w-3.5 h-3.5 ${rev.completed ? 'text-emerald-600' : 'text-slate-400'}"></i>
+                        <span>${rev.label} (${formatThaiDate(rev.date, true)})</span>
                     </button>
                 `).join('');
 
                 return `
-                    <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/40 hover:bg-white transition">
-                        <div class="flex items-start justify-between gap-3">
-                            <div class="min-w-0">
+                    <div class="p-4 rounded-2xl border border-slate-200 hover:border-slate-300 bg-white transition space-y-3">
+                        <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2.5">
+                            <div class="space-y-1 min-w-0">
                                 <div class="flex flex-wrap items-center gap-2">
                                     <span class="w-3 h-3 rounded-full ${theme.dot} shrink-0"></span>
-                                    <h3 class="font-semibold text-slate-800 text-sm sm:text-base truncate">${escapeHTML(book.title)}</h3>
-                                    ${book.syncedToGoogle ? `
-                                        <span class="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">
-                                            <i data-lucide="check" class="w-3 h-3"></i>
-                                            ซิงค์แล้ว
-                                        </span>
-                                    ` : ''}
-                                    ${book.timeMode === 'timed' ? `
-                                        <span class="text-[11px] text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full">⏰ ${book.reviewTime} น.</span>
-                                    ` : ''}
+                                    <h3 class="font-bold text-slate-800 text-sm sm:text-base break-words">${escapeHTML(book.title)}</h3>
+                                    ${book.syncedToGoogle
+                                        ? `<span class="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                            <i data-lucide="cloud-check" class="w-3 h-3"></i> ซิงค์แล้ว
+                                           </span>`
+                                        : `<span class="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200">
+                                            <i data-lucide="hard-drive" class="w-3 h-3"></i> บันทึกในเครื่อง
+                                           </span>`
+                                    }
                                 </div>
-                                ${book.notes ? `<p class="text-xs text-slate-500 mt-1.5 pl-5 line-clamp-2">📝 ${escapeHTML(book.notes)}</p>` : ''}
+                                <p class="text-xs text-slate-500">
+                                    เริ่มอ่าน: <span class="font-medium text-slate-700">${formatThaiDate(book.startDate)}</span>
+                                    ${book.timeMode === 'timed' && book.reviewTime ? ` • เวลาทบทวน: <span class="font-medium text-slate-700">${escapeHTML(book.reviewTime)} น.</span>` : ' • ตลอดทั้งวัน'}
+                                </p>
+                                ${book.notes ? `<p class="text-xs text-slate-600 bg-slate-50 px-3 py-1.5 rounded-lg border border-slate-100 mt-1">📝 ${escapeHTML(book.notes)}</p>` : ''}
                             </div>
-                            <button
-                                type="button"
-                                onclick="openDeleteModal('${book.id}')"
-                                class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition shrink-0 cursor-pointer"
-                                title="ลบรายการนี้"
-                            >
-                                <i data-lucide="trash-2" class="w-4 h-4"></i>
-                            </button>
+
+                            <!-- Action Buttons -->
+                            <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+                                ${!book.syncedToGoogle ? `
+                                    <button
+                                        type="button"
+                                        onclick="handleManualBookSync('${book.id}')"
+                                        class="px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-medium transition flex items-center gap-1 cursor-pointer"
+                                        title="ส่งตาราง 5 รอบเข้า Google Calendar"
+                                    >
+                                        <i data-lucide="cloud-upload" class="w-3.5 h-3.5"></i>
+                                        <span>ซิงค์เข้า Google</span>
+                                    </button>
+                                ` : ''}
+                                <button
+                                    type="button"
+                                    onclick="downloadBookICS('${book.id}')"
+                                    class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium transition flex items-center gap-1 cursor-pointer"
+                                    title="ดาวน์โหลดไฟล์ปฏิทิน .ics ครบ 5 รอบ"
+                                >
+                                    <i data-lucide="calendar-arrow-down" class="w-3.5 h-3.5 text-slate-600"></i>
+                                    <span>.ics</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    onclick="openDeleteModal('${book.id}')"
+                                    class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer"
+                                    title="ลบหนังสือเล่มนี้"
+                                >
+                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                </button>
+                            </div>
                         </div>
 
                         <!-- Progress Bar -->
-                        <div class="mt-3 flex items-center gap-3">
-                            <div class="flex-1 h-2 bg-slate-200 rounded-full overflow-hidden">
-                                <div class="h-full ${progressPercent === 100 ? 'bg-emerald-500' : 'bg-indigo-500'} transition-all duration-300" style="width: ${progressPercent}%"></div>
+                        <div class="space-y-1">
+                            <div class="flex items-center justify-between text-xs">
+                                <span class="text-slate-500">ความคืบหน้าการทบทวน</span>
+                                <span class="font-semibold ${completedCount === totalRounds ? 'text-emerald-600' : 'text-indigo-600'}">
+                                    ทบทวนแล้ว ${completedCount}/${totalRounds} รอบ (${progressPercent}%)
+                                </span>
                             </div>
-                            <span class="text-xs font-semibold ${progressPercent === 100 ? 'text-emerald-600' : 'text-slate-600'} shrink-0">
-                                ทบทวนแล้ว ${completedCount}/${book.reviews.length} รอบ
-                            </span>
+                            <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                                <div class="h-full ${completedCount === totalRounds ? 'bg-emerald-500' : theme.bar} transition-all duration-300" style="width: ${progressPercent}%"></div>
+                            </div>
                         </div>
 
-                        <!-- 5 Review Stages -->
-                        <div class="mt-3 flex flex-wrap gap-2">
-                            ${stagesHTML}
-                        </div>
-
-                        <!-- Export & Sync Actions -->
-                        <div class="mt-3.5 pt-3 border-t border-slate-200/70 flex flex-wrap items-center gap-2">
-                            <button
-                                type="button"
-                                onclick="downloadBookICS('${book.id}')"
-                                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-medium transition cursor-pointer"
-                            >
-                                <i data-lucide="download" class="w-3.5 h-3.5 text-indigo-600"></i>
-                                ดาวน์โหลดไฟล์ .ics (ครบ 5 รอบ)
-                            </button>
-
-                            ${!book.syncedToGoogle ? `
-                                <button
-                                    type="button"
-                                    onclick="handleManualBookSync('${book.id}')"
-                                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-50 border border-indigo-200 hover:bg-indigo-100 text-indigo-700 text-xs font-medium transition cursor-pointer"
-                                >
-                                    <i data-lucide="calendar-sync" class="w-3.5 h-3.5"></i>
-                                    ซิงค์เข้า Google Calendar
-                                </button>
-                            ` : `
-                                <a
-                                    href="https://calendar.google.com"
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 text-emerald-700 text-xs font-medium transition"
-                                >
-                                    <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
-                                    เปิดดูใน Google Calendar
-                                </a>
-                            `}
+                        <!-- 5 Review Chips -->
+                        <div class="flex flex-wrap gap-1.5 pt-1">
+                            ${roundsChipsHTML}
                         </div>
                     </div>
                 `;
             }).join('');
-
-            lucide.createIcons();
         }
 
         function renderAll() {
             renderTodayReviews();
             renderCalendar();
             renderAllBooks();
+            lucide.createIcons();
         }
 
         // ==========================================
-        // Modals, Banner & Toast
+        // Modal & Toast Controllers
         // ==========================================
+        function openDayModal(dateStr) {
+            activeModalDateStr = dateStr;
+            document.getElementById('modal-day-title').textContent = `ตารางทบทวนวันที่ ${formatThaiDate(dateStr)}`;
+            const events = getEventsByDate(dateStr);
+            document.getElementById('modal-day-subtitle').textContent = events.length > 0
+                ? `มีรายการทบทวนทั้งหมด ${events.length} รายการ`
+                : 'ไม่มีรายการทบทวนในวันนี้';
+
+            renderDayModalContent(dateStr);
+
+            const modal = document.getElementById('day-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            lucide.createIcons();
+        }
+
+        function renderDayModalContent(dateStr) {
+            const container = document.getElementById('modal-day-content');
+            const events = getEventsByDate(dateStr);
+
+            if (events.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-8 text-slate-400">
+                        <i data-lucide="calendar-off" class="w-9 h-9 mx-auto mb-2 text-slate-300"></i>
+                        <p class="text-sm">ไม่มีตารางทบทวนหนังสือในวันนี้</p>
+                    </div>
+                `;
+                lucide.createIcons();
+                return;
+            }
+
+            container.innerHTML = events.map(({ book, review }) => {
+                const theme = getColorTheme(book.color);
+                const gcalUrl = buildGoogleCalendarSingleUrl(book, review);
+                return `
+                    <div class="p-3.5 rounded-xl border ${review.completed ? 'bg-slate-50 border-slate-200' : 'bg-white border-slate-200 shadow-2xs'} space-y-2.5">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="min-w-0">
+                                <span class="inline-block text-[11px] font-semibold px-2 py-0.5 rounded-full border mb-1 ${theme.badgeBg} ${theme.badgeText} ${theme.badgeBorder}">
+                                    ${review.desc}
+                                </span>
+                                <h4 class="font-bold text-slate-800 text-sm ${review.completed ? 'line-through text-slate-400' : ''}">
+                                    ${escapeHTML(book.title)}
+                                </h4>
+                                ${book.notes ? `<p class="text-xs text-slate-500 mt-1">📝 ${escapeHTML(book.notes)}</p>` : ''}
+                            </div>
+                        </div>
+
+                        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+                            <button
+                                type="button"
+                                onclick="toggleReviewCompletion('${book.id}', ${review.dayNumber})"
+                                class="px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition cursor-pointer ${
+                                    review.completed
+                                        ? 'bg-emerald-600 text-white hover:bg-emerald-700'
+                                        : 'bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200'
+                                }"
+                            >
+                                <i data-lucide="${review.completed ? 'check-circle-2' : 'circle'}" class="w-3.5 h-3.5"></i>
+                                <span>${review.completed ? 'ทบทวนเสร็จแล้ว' : 'ติ๊กทบทวนเสร็จแล้ว'}</span>
+                            </button>
+
+                            <a
+                                href="${gcalUrl}"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                class="text-xs text-slate-600 hover:text-indigo-600 font-medium inline-flex items-center gap-1"
+                            >
+                                <span>เพิ่มใน Google Calendar</span>
+                                <i data-lucide="external-link" class="w-3 h-3"></i>
+                            </a>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            lucide.createIcons();
+        }
+
+        function closeDayModal() {
+            activeModalDateStr = null;
+            const modal = document.getElementById('day-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
         function openApiSettingsModal() {
-            document.getElementById('google-client-id').value = googleClientId;
+            document.getElementById('google-client-id').value = googleClientId || DEFAULT_CLIENT_ID || '';
             document.getElementById('current-origin-input').value = window.location.origin;
             const modal = document.getElementById('api-settings-modal');
             modal.classList.remove('hidden');
@@ -1271,100 +1801,26 @@
             modal.classList.remove('flex');
         }
 
-        function copyCurrentOrigin() {
+        function copyOriginToClipboard() {
             const input = document.getElementById('current-origin-input');
             input.select();
             input.setSelectionRange(0, 99999);
             try {
                 document.execCommand('copy');
-                showToast('คัดลอก Origin เรียบร้อยแล้ว');
-            } catch (e) {
-                showToast('กรุณาคัดลอกข้อความด้วยตนเอง', 'info');
+                showToast('คัดลอก Origin ปัจจุบันเรียบร้อยแล้ว');
+            } catch (err) {
+                showToast('ไม่สามารถคัดลอกอัตโนมัติได้ กรุณากด Ctrl+C', 'error');
             }
-        }
-
-        function openDayModal(dateStr) {
-            activeModalDateStr = dateStr;
-            renderDayModalContent(dateStr);
-            const modal = document.getElementById('day-modal');
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-        }
-
-        function renderDayModalContent(dateStr) {
-            const events = getEventsByDate(dateStr);
-            document.getElementById('modal-day-title').textContent = formatThaiDateFull(dateStr);
-            document.getElementById('modal-day-subtitle').textContent =
-                events.length > 0 ? `มีรายการอ่าน/ทบทวนทั้งหมด ${events.length} รายการ` : 'ไม่มีรายการในวันนี้';
-
-            const content = document.getElementById('modal-day-content');
-
-            if (events.length === 0) {
-                content.innerHTML = `
-                    <div class="text-center py-8 text-slate-400">
-                        <i data-lucide="calendar-check" class="w-10 h-10 mx-auto mb-2 opacity-50"></i>
-                        <p class="text-sm">ไม่มีรายการทบทวนในวันนี้</p>
-                    </div>
-                `;
-            } else {
-                content.innerHTML = events.map(ev => {
-                    const theme = COLOR_THEMES[ev.color] || COLOR_THEMES.blue;
-                    const gcalUrl = buildGoogleCalendarTemplateURL(ev);
-                    return `
-                        <div class="p-3.5 rounded-xl border transition ${ev.completed ? 'bg-slate-50 border-slate-200 opacity-80' : 'bg-white border-slate-200 hover:border-indigo-300'}">
-                            <label class="flex items-start gap-3 cursor-pointer">
-                                <input
-                                    type="checkbox"
-                                    ${ev.completed ? 'checked' : ''}
-                                    onchange="toggleReviewCompletion('${ev.bookId}', ${ev.dayNumber})"
-                                    class="mt-0.5 w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 cursor-pointer"
-                                >
-                                <div class="flex-1 min-w-0">
-                                    <p class="text-sm font-semibold text-slate-800 ${ev.completed ? 'line-through text-slate-400' : ''}">
-                                        ${escapeHTML(ev.title)}
-                                    </p>
-                                    <div class="flex flex-wrap items-center gap-2 mt-1.5">
-                                        <span class="inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-md ${theme.badgeBg} ${theme.badgeText}">
-                                            <span class="w-1.5 h-1.5 rounded-full ${theme.dot}"></span>
-                                            ${ev.label} • ${ev.desc}
-                                        </span>
-                                        ${ev.timeMode === 'timed' ? `<span class="text-xs text-slate-500">⏰ ${ev.reviewTime} น.</span>` : ''}
-                                        ${ev.completed ? '<span class="text-xs text-emerald-600 font-medium">เสร็จแล้ว</span>' : ''}
-                                    </div>
-                                    ${ev.notes ? `<p class="text-xs text-slate-500 mt-2 bg-slate-50 p-2 rounded-lg border border-slate-100">📝 ${escapeHTML(ev.notes)}</p>` : ''}
-                                </div>
-                            </label>
-                            <div class="mt-2.5 pt-2 border-t border-slate-100 flex justify-end">
-                                <a
-                                    href="${gcalUrl}"
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    class="inline-flex items-center gap-1.5 text-xs font-medium text-indigo-600 hover:text-indigo-800 hover:underline"
-                                >
-                                    <i data-lucide="calendar-plus" class="w-3.5 h-3.5"></i>
-                                    <span>เปิดเพิ่มใน Google Calendar</span>
-                                    <i data-lucide="external-link" class="w-3 h-3"></i>
-                                </a>
-                            </div>
-                        </div>
-                    `;
-                }).join('');
-            }
-            lucide.createIcons();
-        }
-
-        function closeDayModal() {
-            activeModalDateStr = null;
-            const modal = document.getElementById('day-modal');
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
         }
 
         function openDeleteModal(bookId) {
             const book = books.find(b => b.id === bookId);
             if (!book) return;
             bookIdToDelete = bookId;
-            document.getElementById('delete-modal-text').textContent = `คุณต้องการลบ "${book.title}" และตารางทบทวนทั้งหมดของหนังสือเล่มนี้ใช่หรือไม่?`;
+            const extraNote = (googleAccessToken && book.syncedToGoogle)
+                ? ' (และจะลบกิจกรรมทั้ง 5 รอบออกจาก Google Calendar ด้วย)'
+                : '';
+            document.getElementById('delete-modal-text').textContent = `คุณต้องการลบ "${book.title}" และตารางทบทวนทั้งหมดของหนังสือเล่มนี้ใช่หรือไม่?${extraNote}`;
             const modal = document.getElementById('delete-modal');
             modal.classList.remove('hidden');
             modal.classList.add('flex');
@@ -1377,13 +1833,18 @@
             modal.classList.remove('flex');
         }
 
-        function confirmDeleteBook() {
+        async function confirmDeleteBook() {
             if (!bookIdToDelete) return;
+            const targetBook = books.find(b => b.id === bookIdToDelete);
             books = books.filter(b => b.id !== bookIdToDelete);
             saveBooks();
             closeDeleteModal();
             renderAll();
             showToast('ลบรายการหนังสือเรียบร้อยแล้ว');
+
+            if (targetBook && googleAccessToken && targetBook.syncedToGoogle) {
+                await deleteBookFromGoogleCalendar(targetBook);
+            }
         }
 
         function showSyncBanner(text) {
@@ -1396,7 +1857,9 @@
         function showToast(message, type = 'success') {
             const toast = document.getElementById('toast');
             const icon = document.getElementById('toast-icon');
-            document.getElementById('toast-message').textContent = message;
+            const msgEl = document.getElementById('toast-message');
+
+            msgEl.textContent = message;
 
             if (type === 'error') {
                 icon.setAttribute('data-lucide', 'alert-circle');
@@ -1408,24 +1871,22 @@
                 icon.setAttribute('data-lucide', 'check-circle-2');
                 icon.className = 'w-4 h-4 text-emerald-400 shrink-0';
             }
+
             lucide.createIcons();
-
             toast.classList.remove('translate-y-24', 'opacity-0');
-            toast.classList.add('translate-y-0', 'opacity-100');
 
-            clearTimeout(toastTimeout);
+            if (toastTimeout) clearTimeout(toastTimeout);
             toastTimeout = setTimeout(() => {
                 toast.classList.add('translate-y-24', 'opacity-0');
-                toast.classList.remove('translate-y-0', 'opacity-100');
-            }, 3000);
+            }, 3800);
         }
 
         // ==========================================
-        // Event Listeners & Initialization
+        // Initialization & Event Listeners
         // ==========================================
         document.addEventListener('DOMContentLoaded', () => {
             const todayStr = getTodayStr();
-            document.getElementById('header-today-date').textContent = formatThaiDateFull(todayStr);
+            document.getElementById('header-today-date').textContent = `วันนี้: ${formatThaiDate(todayStr)}`;
 
             const startDateInput = document.getElementById('start-date');
             startDateInput.value = todayStr;
@@ -1435,6 +1896,15 @@
             renderDatePreview();
             updateAuthUI();
             renderAll();
+
+            // Show welcome-back reconnect banner if user was previously logged in
+            if (googleUser && !googleAccessToken && (googleClientId || DEFAULT_CLIENT_ID)) {
+                const reconnectBanner = document.getElementById('reconnect-banner');
+                const label = googleUser.name || googleUser.email || 'บัญชีเดิม';
+                document.getElementById('reconnect-banner-text').textContent =
+                    `ยินดีต้อนรับกลับคุณ ${label}! กดเชื่อมต่อเพื่อซิงค์และดึงข้อมูลหนังสือล่าสุดจาก Google Calendar`;
+                reconnectBanner.classList.remove('hidden');
+            }
 
             // Start date change -> update preview
             startDateInput.addEventListener('change', renderDatePreview);
@@ -1451,91 +1921,144 @@
                 });
             });
 
-            // Form submission
+            // Add Book Form Submit
             document.getElementById('add-book-form').addEventListener('submit', async (e) => {
                 e.preventDefault();
                 const titleInput = document.getElementById('book-title');
                 const notesInput = document.getElementById('book-notes');
-                const title = titleInput.value.trim();
-                const startDate = startDateInput.value;
-                const timeMode = document.querySelector('input[name="time-mode"]:checked').value;
+                const timeMode = document.querySelector('input[name="time-mode"]:checked')?.value || 'allday';
                 const reviewTime = document.getElementById('review-time').value || '20:00';
-                const notes = notesInput.value.trim();
                 const autoSync = document.getElementById('auto-sync-toggle').checked;
 
-                if (!title || !startDate) return;
+                const title = titleInput.value.trim();
+                const startDateVal = startDateInput.value || getTodayStr();
+                if (!title) return;
 
                 const submitBtn = document.getElementById('btn-submit-book');
                 submitBtn.disabled = true;
 
-                const newBook = createBookSchedule(title, startDate, selectedColor, timeMode, reviewTime, notes);
-                books.push(newBook);
-                saveBooks();
+                try {
+                    const newBook = createBookSchedule(
+                        title,
+                        startDateVal,
+                        selectedColor,
+                        timeMode,
+                        reviewTime,
+                        notesInput.value
+                    );
 
-                // Reset text inputs
-                titleInput.value = '';
-                notesInput.value = '';
-                renderAll();
+                    books.push(newBook);
+                    saveBooks();
 
-                // Auto-sync to Google Calendar if logged in & toggle is ON
-                if (googleAccessToken && autoSync) {
-                    showToast(`เพิ่ม "${title}" แล้ว กำลังซิงค์เข้า Google Calendar...`, 'info');
-                    await syncBookToGoogleCalendar(newBook);
-                } else {
-                    showToast(`เพิ่ม "${title}" ลงปฏิทินเรียบร้อยแล้ว`);
+                    // Jump calendar to the start date's month
+                    const startObj = parseISODate(startDateVal);
+                    currentCalYear = startObj.getFullYear();
+                    currentCalMonth = startObj.getMonth();
+
+                    renderAll();
+
+                    // Reset form fields
+                    titleInput.value = '';
+                    notesInput.value = '';
+
+                    if (googleAccessToken && autoSync) {
+                        await syncBookToGoogleCalendar(newBook, false);
+                    } else {
+                        showToast(`เพิ่ม "${newBook.title}" ลงปฏิทินเรียบร้อยแล้ว`);
+                    }
+                } finally {
+                    submitBtn.disabled = false;
                 }
+            });
 
-                submitBtn.disabled = false;
+            // Calendar Navigation Controls
+            document.getElementById('btn-prev-month').addEventListener('click', () => {
+                if (currentCalMonth === 0) {
+                    currentCalMonth = 11;
+                    currentCalYear -= 1;
+                } else {
+                    currentCalMonth -= 1;
+                }
+                renderCalendar();
+            });
+
+            document.getElementById('btn-next-month').addEventListener('click', () => {
+                if (currentCalMonth === 11) {
+                    currentCalMonth = 0;
+                    currentCalYear += 1;
+                } else {
+                    currentCalMonth += 1;
+                }
+                renderCalendar();
+            });
+
+            document.getElementById('btn-today').addEventListener('click', () => {
+                const now = new Date();
+                currentCalYear = now.getFullYear();
+                currentCalMonth = now.getMonth();
+                renderCalendar();
             });
 
             // Google Auth & API Settings Listeners
-            document.getElementById('btn-google-login').addEventListener('click', handleGoogleLoginClick);
+            document.getElementById('btn-google-login').addEventListener('click', () => handleGoogleLoginClick(false));
+            document.getElementById('btn-reconnect-google').addEventListener('click', () => handleGoogleLoginClick(false));
+            document.getElementById('btn-dismiss-reconnect').addEventListener('click', () => {
+                document.getElementById('reconnect-banner').classList.add('hidden');
+            });
+            document.getElementById('btn-sync-now').addEventListener('click', syncWithGoogleCalendar);
             document.getElementById('btn-google-logout').addEventListener('click', handleGoogleLogout);
             document.getElementById('btn-open-api-settings').addEventListener('click', openApiSettingsModal);
+
+            // JSON Backup & Restore Listeners
+            document.getElementById('btn-export-json').addEventListener('click', exportBooksToJSON);
+            document.getElementById('btn-import-json').addEventListener('click', () => {
+                document.getElementById('import-json-input').click();
+            });
+            document.getElementById('import-json-input').addEventListener('change', (e) => {
+                if (e.target.files && e.target.files[0]) {
+                    importBooksFromJSON(e.target.files[0]);
+                    e.target.value = '';
+                }
+            });
+
+            // API Settings Modal Controls
             document.getElementById('btn-close-api-modal').addEventListener('click', closeApiSettingsModal);
             document.getElementById('btn-cancel-api-modal').addEventListener('click', closeApiSettingsModal);
-            document.getElementById('btn-copy-origin').addEventListener('click', copyCurrentOrigin);
+            document.getElementById('btn-copy-origin').addEventListener('click', copyOriginToClipboard);
             document.getElementById('btn-save-client-id').addEventListener('click', () => {
-                const idVal = document.getElementById('google-client-id').value;
-                saveClientId(idVal);
+                const val = document.getElementById('google-client-id').value;
+                saveClientId(val);
                 closeApiSettingsModal();
                 showToast('บันทึก Google OAuth Client ID เรียบร้อยแล้ว');
             });
-            document.getElementById('api-settings-modal').addEventListener('click', (e) => {
-                if (e.target.id === 'api-settings-modal') closeApiSettingsModal();
-            });
+
+            // Day Detail Modal Controls
+            document.getElementById('btn-close-day-modal').addEventListener('click', closeDayModal);
+            document.getElementById('btn-close-day-modal-footer').addEventListener('click', closeDayModal);
+
+            // Delete Confirmation Modal Controls
+            document.getElementById('btn-cancel-delete').addEventListener('click', closeDeleteModal);
+            document.getElementById('btn-confirm-delete').addEventListener('click', confirmDeleteBook);
 
             // Sync Banner Close
             document.getElementById('btn-close-sync-banner').addEventListener('click', () => {
                 document.getElementById('sync-banner').classList.add('hidden');
             });
 
-            // Calendar Navigation
-            document.getElementById('btn-prev-month').addEventListener('click', () => {
-                currentCalendarDate.setMonth(currentCalendarDate.getMonth() - 1);
-                renderCalendar();
-            });
-            document.getElementById('btn-next-month').addEventListener('click', () => {
-                currentCalendarDate.setMonth(currentCalendarDate.getMonth() + 1);
-                renderCalendar();
-            });
-            document.getElementById('btn-today').addEventListener('click', () => {
-                currentCalendarDate = new Date();
-                renderCalendar();
-            });
-
-            // Day Modal & Delete Modal Close
-            document.getElementById('btn-close-day-modal').addEventListener('click', closeDayModal);
-            document.getElementById('btn-close-day-modal-footer').addEventListener('click', closeDayModal);
-            document.getElementById('day-modal').addEventListener('click', (e) => {
-                if (e.target.id === 'day-modal') closeDayModal();
+            // Close modals when clicking backdrop
+            ['api-settings-modal', 'day-modal', 'delete-modal'].forEach(modalId => {
+                const el = document.getElementById(modalId);
+                el.addEventListener('click', (e) => {
+                    if (e.target === el) {
+                        el.classList.add('hidden');
+                        el.classList.remove('flex');
+                        if (modalId === 'day-modal') activeModalDateStr = null;
+                        if (modalId === 'delete-modal') bookIdToDelete = null;
+                    }
+                });
             });
 
-            document.getElementById('btn-cancel-delete').addEventListener('click', closeDeleteModal);
-            document.getElementById('btn-confirm-delete').addEventListener('click', confirmDeleteBook);
-            document.getElementById('delete-modal').addEventListener('click', (e) => {
-                if (e.target.id === 'delete-modal') closeDeleteModal();
-            });
+            lucide.createIcons();
         });
     </script>
 </body>
